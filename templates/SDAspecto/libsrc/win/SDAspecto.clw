@@ -82,6 +82,8 @@ SDAspectoClass.Construct PROCEDURE()
   SELF.Diagnostico   = 0
   SELF.Esquema       = ''
   SELF.IniFile       = ''
+  !-- 0 = no resetear nunca. Solo el template puede subirla.
+  SELF.Revision      = 0
   SELF.ModoRequerido = sdReq:Ambos
   !-- Convencion: -1 y cadena vacia = no tocar.
   SELF.FuenteActiva     = 0
@@ -188,6 +190,7 @@ lArch       CSTRING(261)
 lSec        CSTRING(41)
 lCant       LONG
 lI          LONG
+lRev        LONG
   CODE
   IF OMITTED(pArchivo) OR NOT LEN(CLIP(pArchivo))
     lArch = CLIP(SELF.IniFile)
@@ -202,6 +205,32 @@ lI          LONG
   !-- inexistente pondria todos los parametros en cero en vez de dejar los
   !-- valores que genero el template.
   IF NOT EXISTS(lArch) THEN RETURN 0.
+
+  !-- RESET DE FABRICA.
+  !-- En ESTE punto el objeto tiene, intactos, los valores que genero el
+  !-- template: son los de fabrica del ejecutable que esta corriendo. Por eso
+  !-- el reset se decide aca y no mas adelante: despues del primer GETINI los
+  !-- defaults ya estan pisados y no queda con que volver. Tampoco hace falta
+  !-- una tabla de valores originales.
+  lRev = GETINI('SDAspecto','Revision', 0, lArch)
+  IF SELF.Revision > lRev
+    !-- El archivo quedo viejo: se descarta ENTERO. No se lee NADA, y tampoco
+    !-- se graba aca: se sale igual que cuando el archivo no existe, y es
+    !-- Arrancar() el que sigue. Al volver, Arrancar ve la queue de reglas
+    !-- vacia -en este punto CargarDefaults todavia no corrio- y hace por su
+    !-- cuenta CargarDefaults() + GuardarIni(), que reescribe el archivo
+    !-- completo y lo sella con la revision nueva para que el reset no se
+    !-- repita en el proximo arranque.
+    !-- Grabar aca seria peor: dejaria el INI con Reglas=0 y las secciones
+    !-- [Regla:n] borradas hasta que Arrancar las vuelva a escribir.
+    !-- Con Revision en 0, el default del template, esto no se cumple nunca.
+    RETURN 0
+  END
+  !-- Caso inverso: el INI es mas nuevo que el EXE porque volvieron a una
+  !-- version anterior. No se baja nada, pero se conserva el sello en memoria
+  !-- para que un GuardarIni posterior no lo pise con un numero menor y
+  !-- dispare un reset espurio al volver a actualizar.
+  IF lRev > SELF.Revision THEN SELF.Revision = lRev.
 
   !-- Globales. El valor actual va como default, asi una clave ausente en el
   !-- INI deja lo que ya estaba en vez de ponerlo en cero.
@@ -292,6 +321,9 @@ lPrevias    LONG
   !-- quedarian huerfanas en el archivo. Se borran al final.
   lPrevias = GETINI('SDAspecto','Reglas', 0, lArch)
 
+  !-- El sello va primero. Sin esta clave el reset de CargarIni se volveria a
+  !-- disparar en cada arranque.
+  PUTINI('SDAspecto','Revision',         SELF.Revision,           lArch)
   PUTINI('SDAspecto','Esquema',          CLIP(SELF.Esquema),      lArch)
   PUTINI('SDAspecto','Diagnostico',      SELF.Diagnostico,        lArch)
   PUTINI('SDAspecto','ModoRequerido',    SELF.ModoRequerido,      lArch)

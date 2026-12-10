@@ -12,7 +12,7 @@ _SDAspectoPresent_      EQUATE(1)
 !-- todos los threads a la vez: la queue de reglas necesita un lock.
     INCLUDE('CWSYNCHM.INC'),ONCE
 
-SDAspecto:Version       EQUATE('3.07')
+SDAspecto:Version       EQUATE('3.08')
 
 !-- Evento propio para re-aplicar una vez que la ventana termino de armarse.
 !-- En Init todavia hay codigo de ABC por correr (restauracion de posicion
@@ -178,6 +178,13 @@ SDAspectoClass          CLASS,TYPE,MODULE('SDAspecto.CLW'),LINK('SDAspecto.CLW',
 Reglas                    &SDRuleQType
 Esquema                   CSTRING(65)
 IniFile                   CSTRING(261)
+!-- Revision del juego de valores de fabrica. La fija el template; el INI
+!-- guarda la que estaba vigente cuando se escribio. Si la del EXE es mayor
+!-- que la del archivo, CargarIni descarta el INI entero y lo regraba con los
+!-- defaults actuales: es el "reset" para corregir instalaciones que arrastran
+!-- un valor que dejo de ser valido. En 0 -el default del template- no resetea
+!-- nunca. Ver CargarIni.
+Revision                  LONG
 Deshabilitado             BYTE
 Diagnostico               BYTE          !-- 1 = mostrar que ve el motor
 ModoRequerido             BYTE          !-- bitmask sdReq:xxx

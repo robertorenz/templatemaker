@@ -68,7 +68,7 @@
 <body>
 <div class="wrap">
   <nav>
-    <div class="brand"><h1>SDAspecto</h1><span>Programmer's Documentation &middot; v3.06</span></div>
+    <div class="brand"><h1>SDAspecto</h1><span>Programmer's Documentation &middot; v3.08</span></div>
     <a href="#over">Overview</a>
     <div class="grp">Using it</div>
     <a href="#install" class="h2">Install &amp; register</a>
@@ -158,7 +158,7 @@ SDAspectoApply()                     <span class="c">! repaint the current windo
     </section>
 
     <section id="tabs">
-      <h2>The four prompt tabs <a href="#tabs" class="top">#</a></h2>
+      <h2>The six prompt tabs <a href="#tabs" class="top">#</a></h2>
 
       <h3>General</h3>
       <p>Scheme name, global instance name, a switch that disables the whole template
@@ -175,12 +175,16 @@ SDAspectoApply()                     <span class="c">! repaint the current windo
         That is the convention throughout: a size of <code>-1</code> or an empty typeface name is not a
         value, it is an instruction to skip that parameter. It is what lets you change only the size
         and inherit the rest.</div>
-      <p>This tab also carries <b>rescaling</b> and <b>recentring</b> &mdash; see
-        <a href="#rescale">Rescaling</a>, which is where the interesting part is.</p>
+      <p><b>Scope</b> lives here too: the window, its controls, or both.</p>
       <div class="callout warn"><b>Only one template may own the fonts</b>
         If something else in the application already reapplies fonts or rescales windows, turn this off.
         Two engines rescaling the same window fight each other, and the winner depends on embed
         priority rather than on intent.</div>
+
+      <h3>Rescalado</h3>
+      <p><b>Rescaling</b> and <b>recentring</b> &mdash; see <a href="#rescale">Rescaling</a>, which is
+        where the interesting part is. It also carries the switches that keep the resizer and the
+        menu/toolbar out of the way.</p>
 
       <h3>INI</h3>
       <p>Where the settings and the rules are read from. The path is relative to the executable if it
@@ -190,12 +194,31 @@ SDAspectoApply()                     <span class="c">! repaint the current windo
         file does not exist, or does not carry some key, what the template said stands. This matters
         more than it sounds: reading a prompt at generate time tells you the factory value, <b>not</b>
         what the program will actually apply.</div>
+      <p><b>Revision</b> &mdash; the factory reset, and the way out of the problem the callout above
+        describes. The template stamps this number into the INI; when the executable carries one
+        <i>higher</i> than the file does, <code>CargarIni</code> discards the INI whole and the factory
+        values stand. It happens once per installation, on the first start after the update. At
+        <code>0</code>, the default, it never fires.</p>
+      <div class="callout note"><b>Why the reset needs no table of original values</b>
+        The template emits <code>GLO_SDAspecto.X = &lt;value&gt;</code> and only then does
+        <code>Arrancar()</code> read the INI over it. So at the moment <code>CargarIni</code> is
+        deciding, the object still holds exactly the factory values &mdash; a reset is simply
+        <i>not reading</i> the file. That is also why the decision has to be taken before the first
+        <code>GETINI</code>: afterwards the defaults are gone.</div>
+      <div class="callout warn"><b>The reset is total, and it propagates whatever the template says</b>
+        The rules, the typography and everything else the customer set through the configuration window
+        go too. And it restores the <i>template&rsquo;s</i> values, not correct ones: if a wrong value is
+        what sits in the <code>.APP</code>, raising the revision ships the wrong value to every
+        installation. Check the prompts first, raise the revision second.</div>
 
       <h3>Fijos</h3>
       <p>Settings that are applied always and unconditionally, like the typography &mdash; not rules.
         A minimum height for <code>ENTRY</code>, <code>SPIN</code>, <code>CHECK</code>,
-        <code>COMBO</code>, <code>LIST</code> and <code>BUTTON</code>; and a background colour per
-        control type, each behind its own tick so that unticked means <i>do not touch that type</i>.</p>
+        <code>COMBO</code>, <code>LIST</code> and <code>BUTTON</code>.</p>
+
+      <h3>Colores</h3>
+      <p>A background colour per control type, each behind its own tick so that unticked means
+        <i>do not touch that type</i>.</p>
       <div class="callout note"><b>GROUP is deliberately absent</b>
         A <code>GROUP</code> is not a fillable surface. To colour the area of a group, put a
         <code>PANEL</code> or a <code>REGION</code> behind it.</div>
@@ -262,12 +285,16 @@ SDAspectoApply()                     <span class="c">! repaint the current windo
         a <code>GROUP</code> (about RGB(217,217,217)): the border was still drawn, but could not be told
         from the background, which reads as the template having broken it. <code>12566463</code> is
         RGB(191,191,191), clear of that grey.</p>
-      <p>The <code>ColorTab</code> default itself has moved on since, to
-        <code>00E5DCD6h</code> &mdash; RGB(214,220,229), a pale blue rather than a grey, which
-        cannot collide with the <code>GROUP</code> border at all. That only decides what a fresh
-        INI gets, which is the whole reason this code template exists; and the two numbers are
-        deliberately not tied together, because escaping a colour that collides and choosing what
-        new installations get are different questions. Both are prompts.</p>
+      <p>The <code>ColorTab</code> default itself has moved on since, to <code>00BFBFBFh</code> &mdash;
+        the same <code>12566463</code> this code template migrates to, so a fresh install and a migrated
+        one now land on the same colour. They are still two independent prompts, because escaping a
+        colour that collides and choosing what new installations get remain different questions; they
+        simply happen to agree today.</p>
+      <div class="callout note"><b>This or the Revision reset?</b>
+        The <a href="#tabs">Revision</a> reset is the blunt instrument: it discards the whole INI, rules
+        and typography included, and is the right answer when the factory scheme should win outright.
+        This code template is surgery &mdash; it corrects one key and leaves everything the customer
+        configured alone. Reach for it when losing their rules would not be acceptable.</div>
     </section>
 
     <section id="rules">
@@ -339,6 +366,7 @@ SDAspectoApply()                     <span class="c">! repaint the current windo
       <p><b>Rules are data, not code.</b> They live in the INI, one <code>[Regla:n]</code> section each,
         with a count in the main section:</p>
       <pre><code><span class="t">[SDAspecto]</span>
+<span class="k">Revision</span>=1               <span class="c">! the factory-reset stamp; see the INI tab</span>
 <span class="k">Esquema</span>=SDigitales
 <span class="k">FuenteNombre</span>=Roboto Medium
 <span class="k">FuenteTamano</span>=9
@@ -426,6 +454,19 @@ SDAspectoApply()                     <span class="c">! repaint the current windo
         Likewise the export list carries the five functions and the instance, but <b>not</b> the class:
         Clarion already exports the <code>TYPE$</code>, the <code>VMT$</code> and the methods of a global
         instance, and doing it by hand produces <i>Duplicate export name</i> on all 46 symbols.</div>
+      <div class="callout note"><b>Which app the prompts belong to</b>
+        Every <code>#AT(%ProgramSetup)</code> carries
+        <code>WHERE(%DefaultExternal = 'None External')</code>, so the whole configuration &mdash; the
+        typography, the colours, <code>Revision</code>, the <code>Arrancar()</code> call &mdash; is
+        generated <b>only</b> in the app that declares the instance. In the usual Clarion layout that is
+        the data DLL, not the EXE. Prompts filled in a satellite are stored and generate nothing, with no
+        warning: the owner&rsquo;s values win silently.</div>
+      <div class="callout note"><b>A DLL does run its <code>%ProgramSetup</code></b>
+        Worth knowing before concluding the setup code is dead in a data DLL.
+        <code>#EMBED(%ProgramSetup)</code> sits inside <code>#GROUP(%InitCode)</code> in
+        <code>ABPROGRM.TPW</code>, and that group is inserted into the <code>PROGRAM</code>&rsquo;s
+        <code>CODE</code> for an EXE and into <code>DLLInitializer.Construct</code> for a DLL &mdash; the
+        constructor of a global object, which runs as the DLL loads.</div>
     </section>
 
     <section id="api">
@@ -471,7 +512,7 @@ SDAspectoApply()                     <span class="c">! and show it now</span></c
     </section>
 
     </div>
-    <footer>SDAspecto v3.06 &mdash; Adri&aacute;n E. Santarelli / SDigitales.</footer>
+    <footer>SDAspecto v3.08 &mdash; Adri&aacute;n E. Santarelli / SDigitales.</footer>
   </main>
 </div>
 </body>
