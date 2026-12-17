@@ -57,8 +57,8 @@ INCLUDE('GaugeClass.INC'),ONCE
     #BOXED('Shape')
       #PROMPT('Gauge &style:',DROP('180 - Semicircle[1]|270 - Speedometer[2]|360 - Full dial[3]|90 - Quarter[4]|45 - Narrow arc[5]|Custom angles[0]')),%myGaugeStyle,DEFAULT('2')
       #ENABLE(%myGaugeStyle='0')
-        #PROMPT('Custom start angle (deg, 0=3 o''clock, CCW+):',@n7.1),%myGaugeStart,DEFAULT(225)
-        #PROMPT('Custom sweep angle (deg, negative=clockwise):',@n7.1),%myGaugeSweep,DEFAULT(-270)
+        #PROMPT('Custom start angle (deg, 0=3 o''clock, CCW+):',@n-7.1),%myGaugeStart,DEFAULT(225)
+        #PROMPT('Custom sweep angle (deg, negative=clockwise):',@n-7.1),%myGaugeSweep,DEFAULT(-270)
       #ENDENABLE
     #ENDBOXED
     #BOXED('Range &&  value')
@@ -96,6 +96,10 @@ INCLUDE('GaugeClass.INC'),ONCE
     #BOXED('Face &&  colors')
       #PROMPT('Show &face circle',CHECK),%myGaugeShowFace,DEFAULT(0),AT(10)
       #PROMPT('Show &rim',CHECK),%myGaugeShowRim,DEFAULT(0),AT(10)
+      #ENABLE(%myGaugeShowRim=1)
+        #PROMPT('Rim co&lor:',COLOR),%myGaugeRimColor,DEFAULT(00A0A0A0H)
+        #PROMPT('Rim &width:',SPIN(@n2,1,20,1)),%myGaugeRimWidth,DEFAULT(1)
+      #ENDENABLE
       #PROMPT('&Face color:',COLOR),%myGaugeFaceColor,DEFAULT(00FFFFFFH)
       #PROMPT('&Track (empty) color:',COLOR),%myGaugeTrackColor,DEFAULT(00DCDCDCH)
       #PROMPT('T&ick color:',COLOR),%myGaugeTickColor,DEFAULT(00808080H)
@@ -142,6 +146,8 @@ Redraw:%myGaugeObject EQUATE(EVENT:User + 200 + %ActiveTemplateInstance) ! priva
     %myGaugeObject.ValueDP = %myGaugeValueDP
     %myGaugeObject.ShowFace = %myGaugeShowFace
     %myGaugeObject.ShowRim = %myGaugeShowRim
+    %myGaugeObject.RimColor = %myGaugeRimColor
+    %myGaugeObject.RimWidth = %myGaugeRimWidth
     %myGaugeObject.NeedleStyle = %myGaugeNeedleStyle
     %myGaugeObject.NeedleWidth = %myGaugeNeedleWidth
     %myGaugeObject.NeedleColor = %myGaugeNeedleColor
@@ -282,8 +288,8 @@ Refresh:%myGaugeObject ROUTINE
     #BOXED('Shape')
       #PROMPT('Gauge &style:',DROP('180 - Semicircle[1]|270 - Speedometer[2]|360 - Full dial[3]|90 - Quarter[4]|45 - Narrow arc[5]|Custom angles[0]')),%myGaugeCtlStyle,DEFAULT('2')
       #ENABLE(%myGaugeCtlStyle='0')
-        #PROMPT('Custom start angle (deg, 0=3 o''clock, CCW+):',@n7.1),%myGaugeCtlStart,DEFAULT(225)
-        #PROMPT('Custom sweep angle (deg, negative=clockwise):',@n7.1),%myGaugeCtlSweep,DEFAULT(-270)
+        #PROMPT('Custom start angle (deg, 0=3 o''clock, CCW+):',@n-7.1),%myGaugeCtlStart,DEFAULT(225)
+        #PROMPT('Custom sweep angle (deg, negative=clockwise):',@n-7.1),%myGaugeCtlSweep,DEFAULT(-270)
       #ENDENABLE
     #ENDBOXED
     #BOXED('Range &&  value')
@@ -321,6 +327,10 @@ Refresh:%myGaugeObject ROUTINE
     #BOXED('Face &&  colors')
       #PROMPT('Show &face circle',CHECK),%myGaugeCtlShowFace,DEFAULT(0),AT(10)
       #PROMPT('Show &rim',CHECK),%myGaugeCtlShowRim,DEFAULT(0),AT(10)
+      #ENABLE(%myGaugeCtlShowRim=1)
+        #PROMPT('Rim co&lor:',COLOR),%myGaugeCtlRimColor,DEFAULT(00A0A0A0H)
+        #PROMPT('Rim &width:',SPIN(@n2,1,20,1)),%myGaugeCtlRimWidth,DEFAULT(1)
+      #ENDENABLE
       #PROMPT('&Face color:',COLOR),%myGaugeCtlFaceColor,DEFAULT(00FFFFFFH)
       #PROMPT('&Track (empty) color:',COLOR),%myGaugeCtlTrackColor,DEFAULT(00DCDCDCH)
       #PROMPT('T&ick color:',COLOR),%myGaugeCtlTickColor,DEFAULT(00808080H)
@@ -378,6 +388,8 @@ Redraw:%myGaugeCtlObject EQUATE(EVENT:User + 200 + %ActiveTemplateInstance) ! pr
     %myGaugeCtlObject.ValueDP = %myGaugeCtlValueDP
     %myGaugeCtlObject.ShowFace = %myGaugeCtlShowFace
     %myGaugeCtlObject.ShowRim = %myGaugeCtlShowRim
+    %myGaugeCtlObject.RimColor = %myGaugeCtlRimColor
+    %myGaugeCtlObject.RimWidth = %myGaugeCtlRimWidth
     %myGaugeCtlObject.NeedleStyle = %myGaugeCtlNeedleStyle
     %myGaugeCtlObject.NeedleWidth = %myGaugeCtlNeedleWidth
     %myGaugeCtlObject.NeedleColor = %myGaugeCtlNeedleColor

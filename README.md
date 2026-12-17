@@ -648,7 +648,7 @@ itself, so no global extension is needed). Pick an **arc style** — 45°, 90°,
 or a **custom** start + signed sweep — set the **min/max range**, then drive the needle from a **literal** or
 any **variable/field**.
 Configurable everything: major/minor **ticks** with numeric labels, a digital **value readout**, **title/units**
-text, a **triangle or line needle**, face/rim/track/tick/text colors, up to 16 colored **zones** (e.g. green
+text, a **triangle or line needle**, face/rim/track/tick/text colors (plus rim width), up to 16 colored **zones** (e.g. green
 0–60 / amber 60–85 / red 85–100), and **smooth needle animation** via the window timer (`AnimateTo` +
 `AnimStep`). Four registrations: the **myGaugeControl** control template (drag-on, self-contained) plus three
 extensions — **myGaugeGlobal** (include the class once), **myGauge** for **windows** (redraw

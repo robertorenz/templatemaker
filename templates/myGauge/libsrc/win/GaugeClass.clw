@@ -148,6 +148,12 @@ ly    SIGNED
 hr    LONG
 tipX  SIGNED
 tipY  SIGNED
+fName  STRING(64)                                     ! target font, captured so SHOW can be recoloured
+fSize  LONG
+fColor LONG
+fStyle LONG
+fChar  LONG
+topY   LONG
 poly  SIGNED,DIM(6)
 txt   STRING(48)
   CODE
@@ -160,6 +166,10 @@ txt   STRING(48)
   cy = ImgY + INT(h * SELF.PivotYPct / 100)
   IF w < h THEN r = w / 2 ELSE r = h / 2.
   r = r * SELF.RadiusPct / 100
+  IF SELF.ShowRim = 1 AND SELF.Title                    ! keep the rim clear of the title line
+    topY = ImgY + INT(h*0.06) + 10 + SELF.RimWidth
+    IF cy - r < topY AND cy - topY > 10 THEN r = cy - topY.
+  END
   trackR = r * 0.82
   thick = INT(r * SELF.TrackPct / 100); IF thick < 2 THEN thick = 2.
   ! ---- background + face ----
@@ -182,6 +192,9 @@ txt   STRING(48)
   LOOP i = 1 TO SELF.NZones
     SELF.ArcBand(cx, cy, trackR, SELF.AngleFor(SELF.ZFrom[i]), SELF.AngleFor(SELF.ZTo[i]), thick, SELF.ZColor[i])
   END
+  ! ---- text colour: SHOW ignores SETPENCOLOR and takes the target's FONT colour,
+  !      so recolour via SETFONT(0,...) (0 = current target) and restore at the end.
+  GETFONT(0, fName, fSize, fColor, fStyle, fChar)
   ! ---- ticks + labels ----
   IF SELF.MajorTicks > 0
     mt = SELF.MajorTicks
@@ -196,7 +209,7 @@ txt   STRING(48)
       IF SELF.ShowLabels = 1
         txt = SELF.FmtNum(val, SELF.LabelDP)
         lx = SELF.PX(cx, r*0.55, ang); ly = SELF.PY(cy, r*0.55, ang)
-        SETPENCOLOR(SELF.LabelColor)
+        SETFONT(0, fName, fSize, SELF.LabelColor, fStyle, fChar)
         SHOW(lx - LEN(CLIP(txt))*2, ly-5, CLIP(txt))
       END
     END
@@ -215,15 +228,16 @@ txt   STRING(48)
   END
   ! ---- title + value readout ----
   IF SELF.Title
-    SETPENCOLOR(SELF.TextColor)
+    SETFONT(0, fName, fSize, SELF.TextColor, fStyle, fChar)
     SHOW(cx - LEN(CLIP(SELF.Title))*2, ImgY + INT(h*0.06), CLIP(SELF.Title))
   END
   IF SELF.ShowValue = 1
     txt = SELF.FmtNum(SELF.Value, SELF.ValueDP)
     IF SELF.Units THEN txt = CLIP(txt) & ' ' & CLIP(SELF.Units).
-    SETPENCOLOR(SELF.TextColor)
+    SETFONT(0, fName, fSize, SELF.TextColor, fStyle, fChar)
     SHOW(cx - LEN(CLIP(txt))*3, cy + INT(r*0.30), CLIP(txt))
   END
+  SETFONT(0, fName, fSize, fColor, fStyle, fChar)                  ! give the target its own colour back
   ! ---- needle + hub ----
   ang = SELF.AngleFor(SELF.Value)
   tipX = SELF.PX(cx, r * SELF.NeedleLenPct / 100, ang)
