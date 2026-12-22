@@ -1,4 +1,4 @@
-#TEMPLATE(BrowseGrid,'BrowseGrid - draw any browse with Direct2D - v1.41'),FAMILY('ABC')
+#TEMPLATE(BrowseGrid,'BrowseGrid - draw any browse with Direct2D - v1.42'),FAMILY('ABC')
 #!-----------------------------------------------------------------------------
 #!  BrowseGrid  -  a browse that does not look like 1995.
 #!
@@ -590,6 +590,8 @@ c LONG,AUTO
     #ENDBOXED
     #BOXED('Behaviour')
       #PROMPT('&Frozen columns (stay put when scrolled sideways):',SPIN(@n2,0,8,1)),%bgFrozen,DEFAULT(0)
+      #DISPLAY('Solo se usa si NINGUNA columna esta marcada Fixed en el')
+      #DISPLAY('formateador: marcada alguna, manda el formato. Agrupado cuenta grupos.')
       #PROMPT('Let the user re&size columns by dragging',CHECK),%bgSizeable,DEFAULT(1),AT(10)
       #PROMPT('Sor&t when a heading is clicked',CHECK),%bgSortHdr,DEFAULT(1),AT(10)
       #PROMPT('&Columns... on the heading menu (show and hide columns)',CHECK),%bgChooser,DEFAULT(1),AT(10)
@@ -1854,7 +1856,6 @@ h  SIGNED,AUTO
   d2g_FilterBtns(%bgObject:G,1)
   d2g_FilterOn(%bgObject:G,-1,0)                              ! nothing is filtered to begin with
 #ENDIF
-  d2g_Frozen(%bgObject:G,%bgFrozen)
   d2g_Colours(%bgObject:G,BG_Rgb(%bgCBackUsed),BG_Rgb(%bgCBandUsed),          |
               BG_Rgb(%bgCGridUsed),BG_Rgb(%bgCTextUsed),                       |
               BG_Rgb(%bgCHdrBackUsed),BG_Rgb(%bgCHdrTextUsed),                 |
@@ -2183,6 +2184,102 @@ raw   CSTRING(261)                                            ! icon name/path, 
     DO BG:Groups:%bgObject                                    ! place them where the format does
   END
 #ENDIF
+!  DESPUES de los grupos, porque en un formato agrupado la unidad que se
+!  congela es el grupo y hay que saber si se armaron.
+  DO BG:Frozen:%bgObject
+
+BG:Frozen:%bgObject ROUTINE
+!  LO FIJO LO DICE EL FORMATO, no un numero en una solapa.
+!
+!  Hasta la 1.41 esto pasaba unicamente el prompt y `PROPLIST:Fixed` no se
+!  leia en ninguna parte del template: tildar "Fixed" en el formateador no
+!  hacia absolutamente nada. No era que se interpretara mal - no se miraba.
+!
+!  Clarion lo guarda como el modificador F del FORMAT y lo contesta por
+!  columna. Medido, no supuesto: poner PROPLIST:Fixed en dos columnas
+!  convierte '60L(2)|M~Uno~' en '60L(2)|MF~Uno~' y se relee 1; sin marcar
+!  contesta vacio.
+!
+!  CUENTAN LAS DE LA IZQUIERDA Y SEGUIDAS, y eso NO es una aproximacion: el
+!  caso del hueco no puede darse, porque CLARION YA LO NORMALIZA. Medido:
+!  marcar unicamente la segunda columna deja la primera marcada tambien - no
+!  puede haber una que scrollee a la izquierda de una fija - y el FORMAT
+!  regenerado sale con F en las dos. El motor, que congela una franja
+!  izquierda y recibe CUANTAS unidades y no cuales, encaja exacto.
+!
+!  EN FORMATO AGRUPADO LA UNIDAD ES EL GRUPO, lo mismo que para el ancho - y
+!  tambien ahi normaliza Clarion: marcar UNA sola columna del segundo grupo
+!  deja fijos los dos grupos enteros. Por eso alcanza con que ALGUNA columna
+!  del grupo este marcada. Una columna sin grupo es un grupo de una, que es
+!  como un browse comun sale del mismo codigo.
+!
+!  Y SI NADIE MARCO NADA, manda el prompt. Asi ninguna aplicacion existente
+!  cambia de comportamiento por este arreglo.
+  DATA
+c    LONG,AUTO
+ex   LONG,AUTO
+fld  LONG,AUTO
+fx   LONG,AUTO
+grp  LONG,AUTO
+prev LONG,AUTO
+nf   LONG,AUTO                                                ! unidades fijas contadas
+any  LONG,AUTO                                                ! hay alguna marcada en el formato?
+run  LONG,AUTO                                                ! seguimos en la racha de la izquierda?
+gfix LONG,AUTO                                                ! el grupo en curso tiene alguna fija
+gn   LONG,AUTO                                                ! grupos abiertos hasta ahora
+  CODE
+  IF ~%bgObject:G THEN EXIT.
+  nf   = 0
+  any  = 0
+  run  = 1
+  prev = -9999
+  gfix = 0
+  gn   = 0
+  LOOP c = 1 TO 512
+    ex = %bgList{PROPLIST:Exists,c}
+    IF ~ex THEN BREAK.
+    fld = %bgList{PROPLIST:FieldNo,c}
+    IF ~fld THEN CYCLE.                                       ! una decoracion, no una columna
+    IF %bgList{PROPLIST:Width,c} < 1 THEN CYCLE.              ! oculta
+    fx = CHOOSE(%bgList{PROPLIST:Fixed,c} = 1,1,0)
+    IF fx THEN any = 1.
+#IF(%bgFlatten = 0)
+    IF %bgObject:Lines > 1
+      grp = %bgList{PROPLIST:GroupNo,c}
+!  La misma condicion de corte que usa BG:Groups para abrir uno nuevo.
+      IF grp <> prev OR ~grp
+        IF gn                                                 ! cerrar el anterior
+          IF gfix AND run
+            nf += 1
+          ELSE
+            run = 0
+          END
+        END
+        prev = grp
+        gfix = 0
+        gn  += 1
+      END
+      IF fx THEN gfix = 1.
+      CYCLE
+    END
+#ENDIF
+    IF fx AND run
+      nf += 1
+    ELSE
+      run = 0
+    END
+  END
+#IF(%bgFlatten = 0)
+!  El ultimo grupo no tiene un siguiente que lo cierre.
+  IF %bgObject:Lines > 1 AND gn AND gfix AND run THEN nf += 1.
+#ENDIF
+  IF ~any THEN nf = %bgFrozen.
+#IF(%bgDiag)
+  BG_Log('%Procedure %bgObject fijas: marcadas=' & any & ' unidad=' &         |
+         CHOOSE(%bgObject:Lines > 1,'grupo','columna') & ' congeladas=' & nf & |
+         ' (prompt=%bgFrozen)')
+#ENDIF
+  d2g_Frozen(%bgObject:G,nf)
 
 BG:Groups:%bgObject ROUTINE
 !  Lay the record out the way the List Box Formatter does: fields sit inside
