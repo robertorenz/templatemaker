@@ -472,6 +472,9 @@ width — and drawn either way: **flattened** to one column per field on a singl
 the spanning headings, the record as many lines tall as the format makes it, and the banding and selection
 covering the whole record. Freezing then counts groups, and dragging a group edge scales the fields inside
 it while every group to its right shifts along.
+**Frozen columns come from the format.** Tick **Fixed** on a column in the List Box Formatter and it stays put
+when the grid scrolls sideways (v1.42; before that the tick was ignored). The *Frozen columns* prompt is used
+only when no column in the format is marked, so an application that relied on it behaves as it did.
 **Excel's drop-down on every heading.** A boxed glyph at the right of each heading — `˅` for a menu, `▲`/`▼`
 for the sort direction, a **funnel** on a filled button when the column is filtered (U+E71C out of Windows'
 own icon font; if it does not resolve, the fill still says it). The menu sorts either way, filters on the
