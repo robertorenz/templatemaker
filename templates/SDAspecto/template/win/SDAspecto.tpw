@@ -13,27 +13,24 @@
 #SHEET
   #TAB('General')
     #DISPLAY('SDAspecto - Adrian E. Santarelli - SDigitales')
-    #DISPLAY('Version 3.06')
+    #DISPLAY('Version 3.08')
     #DISPLAY('')
     #PROMPT('Nombre del esquema:',@s40),%SDAEsquema,DEFAULT('SDigitales'),REQ
     #PROMPT('Nombre de la instancia global:',@s40),%SDAObjName,DEFAULT('GLO_SDAspecto'),REQ
-    #DISPLAY('IMPORTANTE en multi-DLL: este nombre tiene que ser IDENTICO en')
-    #DISPLAY('todas las apps del sistema. La app duena de los globales declara')
-    #DISPLAY('la instancia y la exporta; el resto declara ese mismo nombre como')
-    #DISPLAY('EXTERNAL y la importa. Es una sola variable para todo el sistema.')
-    #DISPLAY('Si difiere en alguna app, el linker pide un simbolo inexistente.')
+    #DISPLAY('En multi-DLL tiene que ser IDENTICO en todas las apps del')
+    #DISPLAY('sistema: es una sola variable para todo. Si difiere en alguna,')
+    #DISPLAY('el linker pide un simbolo inexistente.')
     #DISPLAY('')
     #PROMPT('Deshabilitar SDAspecto por completo',CHECK),%SDADisable,DEFAULT(0)
     #PROMPT('Modo diagnostico',CHECK),%SDADiag,DEFAULT(0)
-    #DISPLAY('Muestra un cartel por ventana con las reglas cargadas, los')
-    #DISPLAY('botones encontrados, el texto con que se los compara y que')
-    #DISPLAY('regla matcheo cada uno. Apagar en produccion.')
+    #DISPLAY('Vuelca a archivo, por ventana, que vio y que regla aplico a')
+    #DISPLAY('cada control. Apagar en produccion.')
     #DISPLAY('')
-    #DISPLAY('VENTANAS REDIMENSIONABLES O MAXIMIZADAS: si una ventana usa el')
-    #DISPLAY('resizer de ABC, o tiene que arrancar maximizada, agregarle al')
-    #DISPLAY('procedimiento la extension "SDAspecto - Ventana redimensionable')
-    #DISPLAY('o maximizada". Va por procedimiento y no aca porque el resizer')
-    #DISPLAY('es de la ventana, no de la aplicacion.')
+    #DISPLAY('Extensiones de PROCEDIMIENTO disponibles, para agregar a una')
+    #DISPLAY('ventana puntual:')
+    #DISPLAY('')
+    #DISPLAY('   Excluir esta ventana')
+    #DISPLAY('   Ventana redimensionable o maximizada')
   #ENDTAB
 #!-----------------------------------------------------------------------------
   #TAB('Tipografia'),WHERE(%SDADisable=0)
@@ -75,15 +72,19 @@
         #PROMPT('Estilo:',DROP('None|Regular|Negrita|Cursiva|Negrita Cursiva')),%SDAFteEstilo,DEFAULT('None')
         #PROMPT('Juego de caracteres:',DROP('None|Default|ANSI|Europa del Este|Cirilico|Griego|Turco|Baltico|Symbol|OEM')),%SDAFteCharset,DEFAULT('None')
       #ENDBOXED
-    #ENDENABLE
-  #ENDTAB
-  #TAB('Rescalado'),WHERE(%SDADisable=0)
-    #ENABLE(%SDAFteActiva=1)
       #BOXED('Alcance')
         #PROMPT('Aplicar a la ventana',CHECK),%SDAFteAVentana,DEFAULT(1)
         #PROMPT('Aplicar a los controles',CHECK),%SDAFteAControles,DEFAULT(1)
       #ENDBOXED
-      #BOXED('Rescalado')
+    #ENDENABLE
+  #ENDTAB
+#!-----------------------------------------------------------------------------
+  #TAB('Rescalado'),WHERE(%SDADisable=0)
+    #ENABLE(%SDAFteActiva=1)
+      #DISPLAY('Depende de la tipografia: con "Aplicar tipografia" apagado,')
+      #DISPLAY('nada de esto tiene efecto.')
+      #DISPLAY('')
+      #BOXED('Opciones')
         #PROMPT('Rescalar controles al cambiar la fuente',CHECK),%SDAResc,DEFAULT(1)
         #ENABLE(%SDAResc=1)
           #PROMPT('Rescalar tambien la ventana',CHECK),%SDARescVent,DEFAULT(1)
@@ -114,20 +115,22 @@
       #PROMPT('Archivo:',@s255),%SDAIniFile,DEFAULT('.\SDAspecto.ini')
       #DISPLAY('Ruta relativa al ejecutable si empieza con .\')
       #DISPLAY('')
-      #DISPLAY('El INI se lee DESPUES de aplicar lo configurado en este')
-      #DISPLAY('template, asi que lo pisa. Si el archivo no existe, o no')
-      #DISPLAY('trae alguna clave, queda lo de aca. O sea: el template es')
-      #DISPLAY('el valor de fabrica y el INI es la personalizacion.')
+      #DISPLAY('El INI se lee DESPUES de este template y lo pisa: el template')
+      #DISPLAY('es el valor de fabrica y el INI la personalizacion.')
       #DISPLAY('')
-      #DISPLAY('Para la ventana de configuracion hay tres funciones')
-      #DISPLAY('globales, visibles desde cualquier modulo:')
-      #DISPLAY('')
-      #DISPLAY('  SDAspectoCargar()   relee el INI')
-      #DISPLAY('  SDAspectoGuardar()  graba el estado actual al INI')
-      #DISPLAY('  SDAspectoApply()    reaplica a la ventana activa')
-      #DISPLAY('')
-      #DISPLAY('Los parametros se editan sobre la instancia global, por')
-      #DISPLAY('ejemplo:  GLO_SDAspecto.FuenteNombre = ''Segoe UI''')
+      #DISPLAY('SDAspectoCargar()  SDAspectoGuardar()  SDAspectoApply()')
+      #BOXED('Reset de fabrica')
+        #PROMPT('Revision:',SPIN(@n3,0,999)),%SDARevision,DEFAULT(0)
+        #DISPLAY('En 0 no hace nada.')
+        #DISPLAY('')
+        #DISPLAY('Si el EXE trae una revision mayor que la sellada en el INI,')
+        #DISPLAY('el INI se DESCARTA entero y se regraba con estos valores.')
+        #DISPLAY('Pasa una vez por instalacion. Se pierden tambien las reglas')
+        #DISPLAY('y la tipografia que haya configurado el cliente.')
+        #DISPLAY('')
+        #DISPLAY('Revisar estos valores ANTES de subirla: lo que se propaga')
+        #DISPLAY('es lo que diga este template, correcto o no.')
+      #ENDBOXED
     #ENDENABLE
   #ENDTAB
 #!-----------------------------------------------------------------------------
@@ -158,9 +161,10 @@
       #ENDENABLE
       #PROMPT('TAB',CHECK),%SDAUsaTab,DEFAULT(1)
       #ENABLE(%SDAUsaTab=1)
-        #PROMPT('   Color:',COLOR),%SDAColTab,DEFAULT(00D8D8D8h)
-        #DISPLAY('   Requiere desactivar el estilo visual en el manifiesto')
-        #DISPLAY('   de la aplicacion; si no, Windows lo ignora.')
+        #PROMPT('   Color:',COLOR),%SDAColTab,DEFAULT(00BFBFBFh)
+        #DISPLAY('   NO USAR UN GRIS CERCANO A D8D8D8: el borde de un GROUP se')
+        #DISPLAY('   dibuja en ese tono y se vuelve invisible sobre el TAB.')
+        #DISPLAY('   Requiere el estilo visual DESACTIVADO en el manifiesto.')
       #ENDENABLE
       #PROMPT('SHEET',CHECK),%SDAUsaSheet,DEFAULT(0)
       #ENABLE(%SDAUsaSheet=1)
@@ -383,6 +387,11 @@ SDAspectoGuardar PROCEDURE()
 #!-- arma el esquema de fabrica (CargarDefaults) y lo graba como punto de
 #!-- partida editable.
   #IF(%SDAUsaIni)
+    #IF(%SDARevision > 0)
+#!-- Tiene que quedar ANTES de Arrancar(): CargarIni compara esta revision
+#!-- contra la sellada en el INI para decidir si lo descarta.
+%SDAObjName.Revision = %SDARevision
+    #ENDIF
 %SDAObjName.Arrancar('%SDAIniFile')
   #ELSE
 %SDAObjName.CargarDefaults()
@@ -522,6 +531,54 @@ IF EVENT() = SDAspecto:EventoRefresh
   #ENDIF
 END
 #ENDAT
+#!#############################################################################
+#! CODE TEMPLATE: migrar un valor de ColorTab
+#!
+#! Es un parche de migracion, y va como CODE TEMPLATE a proposito: se inserta
+#! a mano en el embed que uno elija -tipicamente la rutina que inicializa las
+#! variables globales- y corre ahi, una sola vez. No hay que agregarle una
+#! extension a cada aplicacion, ni queda codigo corriendo en cada arranque.
+#! Para sacarlo, se borra del embed.
+#!
+#! El caso que lo motivo: 14211288 (#D8D8D8) fue durante meses el DEFAULT de
+#! ColorTab, y quedo grabado en el INI de todas las instalaciones. Colisiona
+#! con el gris del borde de los GROUP (~#D9D9D9): el borde se dibuja igual
+#! pero no se distingue del fondo, y parece que el template lo rompio.
+#! Como el valor vive en cada INI, cambiar el default del template no corrige
+#! las instalaciones que ya estan andando.
+#!
+#! Los valores viejo y nuevo son prompts, no numeros fijos: asi sirve para
+#! cualquier migracion futura de ColorTab y no es "el parche del D8D8D8".
+#!#############################################################################
+#CODE(SDAMigrarColorTab,'SDAspecto - Migrar un valor de ColorTab'),DESCRIPTION('[SDAspecto] Migrar ColorTab ' & %SDAMigViejo & ' a ' & %SDAMigNuevo)
+#DISPLAY('Corrige un valor de ColorTab que haya quedado grabado en el INI, y')
+#DISPLAY('regraba el archivo.')
+#DISPLAY('')
+#DISPLAY('DONDE INSERTARLO: en cualquier punto posterior a que SDAspecto haya')
+#DISPLAY('leido el INI, o sea despues del Arrancar() que genera la extension')
+#DISPLAY('principal en el arranque del programa. La rutina que inicializa las')
+#DISPLAY('variables globales es un buen lugar.')
+#DISPLAY('')
+#DISPLAY('Solo pisa el valor EXACTO indicado abajo. Cualquier otro color,')
+#DISPLAY('elegido a mano, queda intacto.')
+#DISPLAY('')
+#PROMPT('Nombre de la instancia global:',@s40),%SDAMigObj,DEFAULT('GLO_SDAspecto'),REQ
+#DISPLAY('El mismo que figura en la extension principal de SDAspecto.')
+#DISPLAY('')
+#PROMPT('Valor a corregir:',@n-14),%SDAMigViejo,DEFAULT(14211288)
+#PROMPT('Reemplazar por:',@n-14),%SDAMigNuevo,DEFAULT(12566463)
+#DISPLAY('')
+#DISPLAY('14211288 es RGB(216,216,216): choca con el borde de los GROUP.')
+#DISPLAY('12566463 es RGB(191,191,191): bien separado de ese gris.')
+#DISPLAY('')
+#DISPLAY('MIGRACION DE UNA SOLA VEZ: sacar el code template del embed cuando')
+#DISPLAY('la instalacion ya quedo corregida.')
+  !-- SDAspecto: migracion de un valor de ColorTab que quedo en el INI.
+  !-- Solo corrige el valor exacto; cualquier otro queda como esta.
+  IF %SDAMigObj.ColorTab = %SDAMigViejo
+    %SDAMigObj.ColorTab = %SDAMigNuevo
+    SDAspectoGuardar()
+  END
 #!#############################################################################
 #! GRUPOS
 #!

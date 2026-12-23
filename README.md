@@ -1339,6 +1339,13 @@ threads, so the rule queue carries a lock and the per-window state queue is decl
 already had looks harmless, but Windows counts it as an assignment and stops drawing that control with the theme,
 so a `BOXED` group lost its border. `SETFONT` is now passed *leave this alone* for any attribute that is not changing.
 
+**Changing a default on machines that already run** (v3.08). The INI overrides the template, so a corrected default
+only reaches new installations. There are two ways to reach the others. Raise **Revision** on the *INI* tab and each
+installation throws its INI away once, at the next start, and goes back to the template's values; the customer's own
+rules and typography go too. Or use the code template **`SDAspecto - Migrar un valor de ColorTab`**, which replaces
+one exact `TAB` colour and leaves everything else alone. It exists because the old default grey was so close to the
+one Windows draws round a `GROUP` that the border could not be seen; new installations now start with a darker grey.
+
 Copy `SDAspecto.clw` and `SDAspecto.inc` to `libsrc\win`, register `SDAspecto.tpl`, then add
 **SDAspecto - Personalizacion visual de controles** under Global → Extensions. Full programmer's
 documentation — the prompt tabs, the rule model, the INI format, the class API and the multi-DLL
